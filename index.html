@@ -189,13 +189,22 @@
 
     // Helper kirim POST JSON ke Google Apps Script tanpa kendala CORS preflight
     async function callGasPost(bodyObj) {
-      const response = await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(bodyObj)
-      });
-      return await response.json();
-    }
+  const response = await fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify(bodyObj)
+  });
+
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error('Respon server bukan JSON. Pastikan akses Web App = Anyone. Detail: ' + text.slice(0, 120));
+  }
+}
 
     document.getElementById('fileInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
