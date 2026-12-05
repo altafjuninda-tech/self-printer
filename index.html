@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PrintBox — Cetak Mandiri 24 Jam</title>
+  <title>BlokPrint – Self-Service Auto-Binder Printing</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Mozilla PDF.js untuk pemindaian persentase warna tiap halaman secara cepat -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -21,335 +23,641 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">P</div>
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg">B</div>
         <div>
-          <h1 class="font-bold text-base leading-tight">PrintBox Station</h1>
-          <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Mesin Online • Siap Cetak
-          </p>
+          <h1 class="font-bold text-slate-900 leading-tight">BlokPrint</h1>
+          <p class="text-xs text-slate-500">Auto-Print & Auto-Binder Kampus</p>
         </div>
       </div>
-      <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">QRIS Auto-Print</span>
+      <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">● Auto-Jepit Aktif</span>
     </div>
   </header>
 
   <main class="max-w-lg mx-auto px-4 py-6 space-y-5">
-
-    <!-- Step Indicator -->
-    <div class="grid grid-cols-3 gap-2 text-center text-xs font-semibold">
-      <div id="badge-1" class="py-2 rounded-lg bg-blue-600 text-white shadow-sm">1. Upload File</div>
-      <div id="badge-2" class="py-2 rounded-lg bg-white text-slate-400 border border-slate-200">2. Spesifikasi</div>
-      <div id="badge-3" class="py-2 rounded-lg bg-white text-slate-400 border border-slate-200">3. Bayar & Cetak</div>
+    <!-- Tab Pilihan Sumber Dokumen -->
+    <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-2xl">
+      <button id="tabCatalogBtn" onclick="switchSource('catalog')" class="py-2.5 text-sm font-bold rounded-xl bg-white text-blue-600 shadow-sm transition">
+        Katalog Modul Blok
+      </button>
+      <button id="tabUploadBtn" onclick="switchSource('upload')" class="py-2.5 text-sm font-bold rounded-xl text-slate-600 hover:text-slate-900 transition">
+        Upload File Sendiri
+      </button>
     </div>
 
-    <!-- STEP 1: LANGSUNG UPLOAD FILE -->
-    <section id="step-upload" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-      <h2 class="font-bold text-base mb-1">Unggah Dokumen Anda</h2>
-      <p class="text-xs text-slate-500 mb-4">Mendukung format PDF, Word (DOCX), atau Gambar (JPG/PNG) maksimal 15MB.</p>
+    <!-- ==================== SUMBER 1: KATALOG MODUL BLOK ==================== -->
+    <section id="catalogSection" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base">Pilih Modul Blok</h2>
+          <p class="text-xs text-slate-500">Bisa centang lebih dari 1 modul dalam 1 kali bayar.</p>
+        </div>
+        <button onclick="selectAllCatalog()" class="text-xs font-bold text-blue-600 hover:underline">Pilih Semua</button>
+      </div>
 
-      <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-9 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/70">
-        <svg class="w-10 h-10 text-blue-600 mb-2.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-        </svg>
-        <span class="text-sm font-semibold text-slate-700">Ketuk untuk pilih file dari HP</span>
-        <span class="text-xs text-slate-400 mt-1">Jumlah halaman dihitung otomatis</span>
-        <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="hidden" />
-      </label>
-
-      <div id="uploadLoader" class="hidden mt-4 p-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-medium flex items-center justify-center gap-2">
-        <svg class="animate-spin h-4 w-4 text-blue-600" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-        </svg>
-        Mengunggah & menghitung halaman dokumen...
+      <div id="catalogList" class="space-y-2.5">
+        <p class="text-xs text-slate-400 text-center py-6">Memuat daftar modul blok...</p>
       </div>
     </section>
 
-    <!-- STEP 2: SPESIFIKASI CETAK -->
-    <section id="step-config" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-        <div class="truncate pr-3">
-          <p id="dispFileName" class="text-sm font-bold text-slate-800 truncate">-</p>
-          <p class="text-xs text-slate-500 mt-0.5">Total terdeteksi: <span id="dispPageCount" class="font-bold text-blue-600">0</span> halaman</p>
+    <!-- ==================== SUMBER 2: UPLOAD FILE SENDIRI ==================== -->
+    <section id="uploadSection" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70">
+      <h2 class="font-bold text-base mb-1">Unggah Dokumen Pribadi</h2>
+      <p class="text-xs text-slate-500 mb-4">Mendukung PDF, Word (DOCX/DOC), atau Gambar (JPG/PNG) maks 15MB.</p>
+
+      <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-blue-500 hover:bg-blue-50/40 transition">
+        <input type="file" id="fileInput" class="hidden" accept=".pdf,.doc,.docx,image/png,image/jpeg" />
+        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
         </div>
-        <button onclick="resetApp()" class="text-xs font-semibold text-rose-600 hover:underline shrink-0">Ganti File</button>
+        <span class="text-sm font-semibold text-slate-700" id="fileLabel">Ketuk untuk pilih file dari HP</span>
+        <span class="text-xs text-slate-400 mt-1">Luas warna per halaman dipindai otomatis</span>
+      </label>
+
+      <div id="uploadSpinner" class="hidden mt-4 flex items-center justify-center gap-2 text-sm text-blue-600 font-medium">
+        <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+        <span id="spinnerText">Memindai warna & mengunggah dokumen...</span>
+      </div>
+    </section>
+
+    <!-- ==================== PENGATURAN CETAK & IDENTITAS ==================== -->
+    <section id="settingsSection" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-5">
+      <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+        <div class="truncate pr-3">
+          <p class="text-xs text-slate-500">Ringkasan Dokumen</p>
+          <p class="font-bold text-sm truncate" id="docTitle">-</p>
+        </div>
+        <span class="shrink-0 px-3 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold" id="pageBadge">0 Hal</span>
       </div>
 
+      <!-- Mode Warna Cerdas (Berbasis Luas Warna) -->
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Mode Warna</label>
         <div class="grid grid-cols-2 gap-3">
           <label class="option-card cursor-pointer">
-            <input type="radio" name="colorMode" value="bw" checked class="hidden" onchange="recalculate()" />
-            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
-              <div class="font-bold text-sm">Hitam Putih</div>
-              <div class="text-xs text-slate-500 mt-0.5">Rp<span id="lblBw">500</span> / lembar</div>
+            <input type="radio" name="colorMode" value="auto" class="hidden" checked onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3.5 text-center transition">
+              <p class="font-bold text-sm">Warna Otomatis</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Hitung sesuai luas tinta</p>
             </div>
           </label>
           <label class="option-card cursor-pointer">
-            <input type="radio" name="colorMode" value="color" class="hidden" onchange="recalculate()" />
-            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
-              <div class="font-bold text-sm">Berwarna</div>
-              <div class="text-xs text-slate-500 mt-0.5">Rp<span id="lblColor">1.000</span> / lembar</div>
-            </div>
-          </label>
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Bentuk Cetak</label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="option-card cursor-pointer">
-            <input type="radio" name="layout" value="normal" checked class="hidden" onchange="toggleOrientation(); recalculate()" />
-            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
-              <div class="font-bold text-sm">Normal (1 Sisi)</div>
-              <div class="text-xs text-slate-500 mt-0.5">Standar A4 per halaman</div>
-            </div>
-          </label>
-          <label class="option-card cursor-pointer">
-            <input type="radio" name="layout" value="booklet" class="hidden" onchange="toggleOrientation(); recalculate()" />
-            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
-              <div class="font-bold text-sm">Booklet (Buku)</div>
-              <div class="text-xs text-slate-500 mt-0.5">2 hal/sisi lipat tengah</div>
+            <input type="radio" name="colorMode" value="bw" class="hidden" onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3.5 text-center transition">
+              <p class="font-bold text-sm">Hitam Putih Semua</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Flat Rp 500 / hal</p>
             </div>
           </label>
         </div>
-      </div>
 
-      <div id="orientationBox">
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Orientasi Kertas</label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="option-card cursor-pointer">
-            <input type="radio" name="orientation" value="portrait" checked class="hidden" />
-            <div class="p-3 rounded-xl border-2 border-slate-200 text-center font-semibold text-sm transition">Portrait (Tegak)</div>
-          </label>
-          <label class="option-card cursor-pointer">
-            <input type="radio" name="orientation" value="landscape" class="hidden" />
-            <div class="p-3 rounded-xl border-2 border-slate-200 text-center font-semibold text-sm transition">Landscape (Mendatar)</div>
-          </label>
+        <!-- Rincian Komposisi Warna Halaman -->
+        <div id="colorBreakdownBox" class="mt-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1 text-slate-600">
+          <div class="flex justify-between">
+            <span>• Hitam Putih (0% warna × Rp 500):</span>
+            <strong id="bwCountText">0 hal</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>• Warna Ringan (1–15% warna × Rp 700):</span>
+            <strong id="lowColorCountText">0 hal</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>• Warna Penuh (>15% warna × Rp 1.000):</span>
+            <strong id="fullColorCountText">0 hal</strong>
+          </div>
         </div>
       </div>
 
+      <!-- Jumlah Rangkap & Booklet -->
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Jumlah Rangkap</label>
-          <div class="flex items-center border-2 border-slate-200 rounded-xl overflow-hidden">
-            <button type="button" onclick="changeCopies(-1)" class="w-11 h-11 bg-slate-100 font-bold text-lg hover:bg-slate-200">-</button>
-            <input type="number" id="copiesInput" value="1" min="1" max="50" readonly class="w-full text-center font-bold text-sm focus:outline-none" />
-            <button type="button" onclick="changeCopies(1)" class="w-11 h-11 bg-slate-100 font-bold text-lg hover:bg-slate-200">+</button>
+          <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden">
+            <button type="button" onclick="changeCopies(-1)" class="w-10 h-11 bg-slate-100 font-bold text-lg hover:bg-slate-200">−</button>
+            <input type="number" id="copiesInput" value="1" min="1" max="50" class="w-full text-center font-bold text-sm focus:outline-none" onchange="recalculate()">
+            <button type="button" onclick="changeCopies(1)" class="w-10 h-11 bg-slate-100 font-bold text-lg hover:bg-slate-200">+</button>
           </div>
         </div>
+
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">No. WA (Struk/Notif)</label>
-          <input type="tel" id="waInput" placeholder="0812xxxx (Opsional)" class="w-full h-11 px-3 rounded-xl border-2 border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Format Booklet</label>
+          <label class="flex items-center justify-between border border-slate-300 rounded-xl px-3.5 h-11 cursor-pointer">
+            <span class="text-xs font-semibold">Mode Booklet</span>
+            <input type="checkbox" id="bookletCheck" class="w-4 h-4 accent-blue-600" onchange="recalculate()">
+          </label>
         </div>
       </div>
 
-      <div class="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <p class="text-xs text-slate-400">Total Bayar (<span id="summarySheets">0</span> lembar)</p>
-          <p id="totalPriceText" class="text-2xl font-extrabold tracking-tight mt-0.5">Rp0</p>
+      <!-- Pilihan Penanda Identitas Bundel -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Penanda Identitas Bundel di Rak</label>
+        <div class="space-y-2">
+          <label class="option-card cursor-pointer block">
+            <input type="radio" name="labelMode" value="watermark" class="hidden" checked onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3 flex items-center justify-between transition">
+              <div>
+                <p class="font-bold text-xs">Watermark "BlokPrint • #Kode" di Kanan Atas</p>
+                <p class="text-[11px] text-slate-500">Teks kecil di margin atas halaman 1 agar mudah dicari</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-600 shrink-0 ml-2">Gratis</span>
+            </div>
+          </label>
+
+          <label class="option-card cursor-pointer block">
+            <input type="radio" name="labelMode" value="cover" class="hidden" onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3 flex items-center justify-between transition">
+              <div>
+                <p class="font-bold text-xs">Tambah 1 Lembar Kertas Pembatas Identitas</p>
+                <p class="text-[11px] text-slate-500">Halaman asli tetap bersih 100% tanpa teks tambahan</p>
+              </div>
+              <span class="text-xs font-bold text-blue-600 shrink-0 ml-2">+Rp 500/bundel</span>
+            </div>
+          </label>
+
+          <label class="option-card cursor-pointer block">
+            <input type="radio" name="labelMode" value="none" class="hidden" onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3 flex items-center justify-between transition">
+              <div>
+                <p class="font-bold text-xs">Hanya Jepitan (Tanpa Identitas)</p>
+                <p class="text-[11px] text-slate-500">Cetak murni dokumen asli langsung dijepit rapi</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-600 shrink-0 ml-2">Gratis</span>
+            </div>
+          </label>
         </div>
-        <button id="btnPay" onclick="submitOrder()" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-sm shadow-lg shadow-blue-600/30 transition">
+      </div>
+
+      <!-- Info Estimasi Jepitan -->
+      <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-xs text-blue-800 flex items-center justify-between">
+        <span>Estimasi jepitan otomatis:</span>
+        <strong id="bundleEstimateText">1 Bundel Jepitan</strong>
+      </div>
+
+      <!-- Total & Tombol Bayar -->
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500">Total Pembayaran</p>
+          <p class="text-2xl font-extrabold text-slate-900" id="totalPriceText">Rp 0</p>
+        </div>
+        <button id="payBtn" onclick="createOrder()" class="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition">
           Bayar QRIS →
         </button>
       </div>
     </section>
 
-    <!-- STEP 3: QRIS & STATUS CETAK -->
-    <section id="step-payment" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-slate-200 text-center space-y-4">
-      <div id="qrisBox">
-        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">Menunggu Pembayaran QRIS</span>
-        <h2 class="font-extrabold text-xl" id="payAmountDisplay">Rp0</h2>
-        <p class="text-xs text-slate-500 mt-1">Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking</p>
+    <!-- ==================== QRIS & STATUS LANGSUNG CETAK ==================== -->
+    <section id="qrisSection" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-slate-200/70 text-center space-y-4">
+      <div id="qrisWaitingBox" class="space-y-4">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold" id="orderIdBadge">ORDER #...</span>
+        <h2 class="font-bold text-lg">Scan QRIS untuk Membayar</h2>
+        <p class="text-xs text-slate-500">Begitu lunas, mesin langsung mencetak, menjepit, dan menjatuhkannya ke rak ambil.</p>
 
-        <div class="my-4 p-3 bg-white border-2 border-slate-200 rounded-2xl inline-block shadow-sm">
-          <img id="qrImage" src="" alt="QRIS Code" class="w-56 h-56 object-contain mx-auto" />
+        <div class="bg-slate-50 p-4 rounded-2xl inline-block border border-slate-200">
+          <img id="qrImage" src="" alt="QRIS Payment" class="w-56 h-56 mx-auto rounded-lg" />
         </div>
 
-        <p class="text-xs text-slate-400 animate-pulse">Otomatis mencetak segera setelah pembayaran berhasil...</p>
+        <p class="text-xl font-extrabold text-blue-600" id="qrisAmountText">Rp 0</p>
+
+        <div class="flex items-center justify-center gap-2 text-xs text-slate-500 bg-slate-100 py-2.5 px-4 rounded-xl">
+          <svg class="animate-spin h-4 w-4 text-blue-600" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+          <span>Menunggu konfirmasi pembayaran otomatis...</span>
+        </div>
       </div>
 
-      <div id="successBox" class="hidden py-6 space-y-3">
-        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl font-bold">✓</div>
-        <h3 class="font-extrabold text-lg text-slate-800">Lunas & Sedang Mencetak!</h3>
-        <p class="text-xs text-slate-500 max-w-xs mx-auto">Kode Pesanan: <span id="doneOrderId" class="font-bold text-slate-700">-</span><br/>Silakan ambil hasil cetakan Anda pada baki keluar mesin PrintBox.</p>
-        <button onclick="resetApp()" class="mt-4 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Cetak Dokumen Lain</button>
+      <!-- Status Lunas -> Langsung Diproses Mesin -->
+      <div id="printSuccessBox" class="hidden space-y-4 py-2">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-2xl font-bold">✓</div>
+        <div>
+          <h2 class="font-extrabold text-lg text-slate-900">Pembayaran Lunas!</h2>
+          <p class="text-xs text-slate-500 mt-1" id="printStatusSub">Dokumen Anda sedang dicetak & dijepit otomatis oleh mesin BlokPrint.</p>
+        </div>
+
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl py-5 px-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">Kode Identitas Bundel di Rak</p>
+          <p class="text-3xl font-extrabold tracking-wider text-slate-900" id="finalOrderCode">#BP-0000</p>
+          <p class="text-[11px] text-slate-600 mt-2">Silakan ambil bundel terjepit Anda di keranjang BlokPrint, lalu <strong>kembalikan jepitan ke rel</strong>.</p>
+        </div>
+
+        <button onclick="location.reload()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+          + Buat Pesanan Baru
+        </button>
       </div>
     </section>
-
   </main>
 
   <script>
-    // === TEMPEL URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI SINI ===
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (/exec)
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbznYU9bokvvqmxdsAMRL4ZT52YJh4UF-TeqzofwK8jY4yIjZiOC1eYx1CFQ34wMuoNS2Q/exec';
 
-    let fileData = null;
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    let currentSource = 'catalog';
+    let catalogItems = [];
+    let uploadedItem = null;
+    let pricing = { bw: 500, lowColor: 700, fullColor: 1000, bookletExtra: 200, coverSheet: 500 };
     let pollTimer = null;
-    const formatRp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
 
-    // Helper kirim POST JSON ke Google Apps Script tanpa kendala CORS preflight
+    window.addEventListener('DOMContentLoaded', loadCatalog);
+
+    // Fungsi pemindai persentase piksel berwarna pada PDF di browser HP
+    async function analyzePdfColorCoverage(arrayBuffer) {
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let pagesBW = 0;
+      let pagesLowColor = 0;
+      let pagesFullColor = 0;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const viewport = page.getViewport({ scale: 0.25 }); // Resolusi rendah agar scan sangat cepat
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const totalPixels = canvas.width * canvas.height;
+        let coloredPixels = 0;
+
+        for (let i = 0; i < imgData.length; i += 4) {
+          const r = imgData[i];
+          const g = imgData[i + 1];
+          const b = imgData[i + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          // Deteksi piksel non-abu-abu (berwarna)
+          if (maxC - minC > 25) {
+            coloredPixels++;
+          }
+        }
+
+        const colorPercent = (coloredPixels / totalPixels) * 100;
+        if (colorPercent < 0.5) {
+          pagesBW++;
+        } else if (colorPercent <= 15) {
+          pagesLowColor++;
+        } else {
+          pagesFullColor++;
+        }
+      }
+
+      return { pagesBW, pagesLowColor, pagesFullColor, pageCount: pdf.numPages };
+    }
+
+    // Pemindai warna untuk file gambar (JPG/PNG)
+    function analyzeImageColorCoverage(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, 300 / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.floor(img.width * scale));
+          canvas.height = Math.max(1, Math.floor(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          let colored = 0;
+          const total = canvas.width * canvas.height;
+          for (let i = 0; i < data.length; i += 4) {
+            if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 25) {
+              colored++;
+            }
+          }
+          const pct = (colored / total) * 100;
+          resolve({
+            pagesBW: pct < 0.5 ? 1 : 0,
+            pagesLowColor: (pct >= 0.5 && pct <= 15) ? 1 : 0,
+            pagesFullColor: pct > 15 ? 1 : 0,
+            pageCount: 1
+          });
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function loadCatalog() {
+      try {
+        const resp = await fetch(`${APPS_SCRIPT_URL}?action=catalog`);
+        const data = await resp.json();
+        if (data.pricing) pricing = data.pricing;
+        catalogItems = data.items || [];
+        renderCatalog();
+      } catch (err) {
+        document.getElementById('catalogList').innerHTML =
+          `<p class="text-xs text-rose-500 text-center py-4">Gagal memuat katalog: ${err.message}</p>`;
+      }
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalogList');
+      if (catalogItems.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-5">Belum ada modul blok aktif. Gunakan tab "Upload File Sendiri".</p>`;
+        return;
+      }
+
+      container.innerHTML = catalogItems.map((item, idx) => `
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-400 cursor-pointer transition">
+          <input type="checkbox" class="catalog-check mt-1 w-4 h-4 accent-blue-600" data-index="${idx}" onchange="onCatalogSelectionChange()">
+          <div class="flex-1 min-w-0">
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-700 mb-1">${item.blok}</span>
+            <p class="font-bold text-sm text-slate-800 leading-snug">${item.title}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${item.pageCount} Hal (BW: ${item.pagesBW}, Warna Ringan: ${item.pagesLowColor}, Penuh: ${item.pagesFullColor})</p>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function selectAllCatalog() {
+      const checks = document.querySelectorAll('.catalog-check');
+      const allChecked = Array.from(checks).every(c => c.checked);
+      checks.forEach(c => c.checked = !allChecked);
+      onCatalogSelectionChange();
+    }
+
+    function getSelectedItems() {
+      if (currentSource === 'upload') {
+        return uploadedItem ? [uploadedItem] : [];
+      }
+      const selected = [];
+      document.querySelectorAll('.catalog-check:checked').forEach(chk => {
+        const item = catalogItems[Number(chk.dataset.index)];
+        if (item) {
+          selected.push({
+            fileId: item.fileId,
+            fileName: item.title,
+            pageCount: item.pageCount,
+            pagesBW: item.pagesBW,
+            pagesLowColor: item.pagesLowColor,
+            pagesFullColor: item.pagesFullColor,
+            pdfUrl: item.pdfUrl,
+            isCatalog: true
+          });
+        }
+      });
+      return selected;
+    }
+
+    function onCatalogSelectionChange() {
+      const selected = getSelectedItems();
+      const settings = document.getElementById('settingsSection');
+      if (selected.length === 0) {
+        settings.classList.add('hidden');
+        return;
+      }
+      const totalPages = selected.reduce((sum, it) => sum + it.pageCount, 0);
+      document.getElementById('docTitle').textContent = selected.length === 1
+        ? selected[0].fileName
+        : `${selected.length} Modul Blok Terpilih`;
+      document.getElementById('pageBadge').textContent = `${totalPages} Hal`;
+      settings.classList.remove('hidden');
+      recalculate();
+    }
+
+    function switchSource(src) {
+      currentSource = src;
+      const isCatalog = src === 'catalog';
+      document.getElementById('catalogSection').classList.toggle('hidden', !isCatalog);
+      document.getElementById('uploadSection').classList.toggle('hidden', isCatalog);
+      document.getElementById('qrisSection').classList.add('hidden');
+
+      document.getElementById('tabCatalogBtn').className = isCatalog
+        ? 'py-2.5 text-sm font-bold rounded-xl bg-white text-blue-600 shadow-sm transition'
+        : 'py-2.5 text-sm font-bold rounded-xl text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tabUploadBtn').className = !isCatalog
+        ? 'py-2.5 text-sm font-bold rounded-xl bg-white text-blue-600 shadow-sm transition'
+        : 'py-2.5 text-sm font-bold rounded-xl text-slate-600 hover:text-slate-900 transition';
+
+      if (isCatalog) {
+        onCatalogSelectionChange();
+      } else if (uploadedItem) {
+        document.getElementById('docTitle').textContent = uploadedItem.fileName;
+        document.getElementById('pageBadge').textContent = uploadedItem.pageCount + ' Hal';
+        document.getElementById('settingsSection').classList.remove('hidden');
+        recalculate();
+      } else {
+        document.getElementById('settingsSection').classList.add('hidden');
+      }
+    }
+
     async function callGasPost(bodyObj) {
-  const response = await fetch(APPS_SCRIPT_URL, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8'
-    },
-    body: JSON.stringify(bodyObj)
-  });
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      const text = await response.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('Respon server tidak valid: ' + text.slice(0, 100));
+      }
+    }
 
-  const text = await response.text();
-  try {
-    return JSON.parse(text);
-  } catch (e) {
-    throw new Error('Respon server bukan JSON. Pastikan akses Web App = Anyone. Detail: ' + text.slice(0, 120));
-  }
-}
-
-    document.getElementById('fileInput').addEventListener('change', (e) => {
+    // Handle Upload File Pribadi + Scan Warna
+    document.getElementById('fileInput').addEventListener('change', async function(e) {
       const file = e.target.files[0];
       if (!file) return;
-
       if (file.size > 15 * 1024 * 1024) {
         alert('Ukuran file maksimal 15MB.');
         return;
       }
 
-      document.getElementById('uploadLoader').classList.remove('hidden');
+      document.getElementById('fileLabel').textContent = file.name;
+      document.getElementById('uploadSpinner').classList.remove('hidden');
+      document.getElementById('settingsSection').classList.add('hidden');
+      document.getElementById('qrisSection').classList.add('hidden');
 
-      const reader = new FileReader();
-      reader.onload = async function(evt) {
-        const base64 = evt.target.result.split(',')[1];
-        try {
-          const res = await callGasPost({
-            action: 'upload',
-            base64Data: base64,
-            fileName: file.name,
-            mimeType: file.type || 'application/pdf'
-          });
-
-          if (!res.success) throw new Error(res.error || 'Gagal memproses file');
-
-          fileData = res;
-          document.getElementById('dispFileName').textContent = res.fileName;
-          document.getElementById('dispPageCount').textContent = res.pageCount;
-          document.getElementById('lblBw').textContent = res.pricing.bw.toLocaleString('id-ID');
-          document.getElementById('lblColor').textContent = res.pricing.color.toLocaleString('id-ID');
-          document.getElementById('uploadLoader').classList.add('hidden');
-          document.getElementById('step-upload').classList.add('hidden');
-          document.getElementById('step-config').classList.remove('hidden');
-          setStepBadge(2);
-          recalculate();
-        } catch (err) {
-          alert('Error: ' + err.message);
-          document.getElementById('uploadLoader').classList.add('hidden');
+      try {
+        let colorStats = null;
+        if (file.type === 'application/pdf') {
+          document.getElementById('spinnerText').textContent = 'Memindai luas warna tiap halaman PDF...';
+          const ab = await file.arrayBuffer();
+          colorStats = await analyzePdfColorCoverage(ab);
         }
-      };
-      reader.readAsDataURL(file);
+
+        document.getElementById('spinnerText').textContent = 'Mengunggah dokumen ke server...';
+        const reader = new FileReader();
+        reader.onload = async function(ev) {
+          try {
+            const dataUrl = ev.target.result;
+            if (file.type.startsWith('image/')) {
+              colorStats = await analyzeImageColorCoverage(dataUrl);
+            }
+
+            const base64 = dataUrl.split(',')[1];
+            const res = await callGasPost({
+              action: 'upload',
+              base64: base64,
+              fileName: file.name,
+              mimeType: file.type || 'application/octet-stream'
+            });
+
+            document.getElementById('uploadSpinner').classList.add('hidden');
+            if (res.error) throw new Error(res.error);
+            if (res.pricing) pricing = res.pricing;
+
+            // Untuk file Word (DOCX) yang baru dikonversi server, default estimasi warna ringan
+            const finalStats = colorStats || {
+              pagesBW: 0,
+              pagesLowColor: res.pageCount,
+              pagesFullColor: 0
+            };
+
+            uploadedItem = {
+              fileId: res.fileId,
+              fileName: res.fileName,
+              pageCount: res.pageCount,
+              pagesBW: finalStats.pagesBW,
+              pagesLowColor: finalStats.pagesLowColor,
+              pagesFullColor: finalStats.pagesFullColor,
+              pdfUrl: res.pdfUrl,
+              isCatalog: false
+            };
+
+            document.getElementById('docTitle').textContent = res.fileName;
+            document.getElementById('pageBadge').textContent = res.pageCount + ' Hal';
+            document.getElementById('settingsSection').classList.remove('hidden');
+            recalculate();
+          } catch (err) {
+            document.getElementById('uploadSpinner').classList.add('hidden');
+            alert('Error: ' + err.message);
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch (err) {
+        document.getElementById('uploadSpinner').classList.add('hidden');
+        alert('Gagal membaca file: ' + err.message);
+      }
     });
 
-    function toggleOrientation() {
-      const layout = document.querySelector('input[name="layout"]:checked').value;
-      document.getElementById('orientationBox').style.display = layout === 'booklet' ? 'none' : 'block';
-    }
-
     function changeCopies(delta) {
-      const input = document.getElementById('copiesInput');
-      input.value = Math.max(1, Math.min(50, parseInt(input.value) + delta));
+      const inp = document.getElementById('copiesInput');
+      let val = parseInt(inp.value || '1', 10) + delta;
+      if (val < 1) val = 1;
+      if (val > 50) val = 50;
+      inp.value = val;
       recalculate();
     }
 
     function recalculate() {
-      if (!fileData) return;
+      const items = getSelectedItems();
+      if (items.length === 0) return;
+
       const colorMode = document.querySelector('input[name="colorMode"]:checked').value;
-      const layout = document.querySelector('input[name="layout"]:checked').value;
-      const copies = Math.max(1, parseInt(document.getElementById('copiesInput').value) || 1);
+      const copies = parseInt(document.getElementById('copiesInput').value || '1', 10);
+      const isBooklet = document.getElementById('bookletCheck').checked;
+      const labelMode = document.querySelector('input[name="labelMode"]:checked').value;
 
-      const isBooklet = layout === 'booklet';
-      const sheets = isBooklet ? Math.ceil(fileData.pageCount / 2) : fileData.pageCount;
-      const price = colorMode === 'color' ? fileData.pricing.color : fileData.pricing.bw;
-      const extra = isBooklet ? fileData.pricing.bookletExtra * sheets : 0;
-      const total = (sheets * price + extra) * copies;
+      let totalPages = 0;
+      let sumBW = 0;
+      let sumLow = 0;
+      let sumFull = 0;
 
-      document.getElementById('summarySheets').textContent = sheets * copies;
-      document.getElementById('totalPriceText').textContent = formatRp(total);
+      items.forEach(it => {
+        totalPages += it.pageCount;
+        sumBW += it.pagesBW || 0;
+        sumLow += it.pagesLowColor || 0;
+        sumFull += it.pagesFullColor || 0;
+      });
+
+      const breakdownBox = document.getElementById('colorBreakdownBox');
+      let pagesCost = 0;
+
+      if (colorMode === 'bw') {
+        breakdownBox.classList.add('hidden');
+        pagesCost = totalPages * pricing.bw;
+      } else {
+        breakdownBox.classList.remove('hidden');
+        document.getElementById('bwCountText').textContent = `${sumBW} hal (Rp ${(sumBW * pricing.bw).toLocaleString('id-ID')})`;
+        document.getElementById('lowColorCountText').textContent = `${sumLow} hal (Rp ${(sumLow * pricing.lowColor).toLocaleString('id-ID')})`;
+        document.getElementById('fullColorCountText').textContent = `${sumFull} hal (Rp ${(sumFull * pricing.fullColor).toLocaleString('id-ID')})`;
+        pagesCost = (sumBW * pricing.bw) + (sumLow * pricing.lowColor) + (sumFull * pricing.fullColor);
+      }
+
+      const totalBundles = Math.max(1, Math.ceil((totalPages * copies) / 45));
+      const extra = isBooklet ? (pricing.bookletExtra * items.length) : 0;
+      const coverFee = labelMode === 'cover' ? (pricing.coverSheet * totalBundles) : 0;
+
+      const total = (pagesCost + extra) * copies + coverFee;
+
+      document.getElementById('bundleEstimateText').textContent = `${totalBundles} Bundel Jepitan`;
+      document.getElementById('totalPriceText').textContent = 'Rp ' + total.toLocaleString('id-ID');
     }
 
-    async function submitOrder() {
-      const btn = document.getElementById('btnPay');
+    async function createOrder() {
+      const items = getSelectedItems();
+      if (items.length === 0) return;
+
+      const btn = document.getElementById('payBtn');
       btn.disabled = true;
       btn.textContent = 'Membuat QRIS...';
 
-      const payload = {
-        fileId: fileData.fileId,
-        fileName: fileData.fileName,
-        pdfUrl: fileData.pdfUrl,
-        pageCount: fileData.pageCount,
-        copies: document.getElementById('copiesInput').value,
-        colorMode: document.querySelector('input[name="colorMode"]:checked').value,
-        layout: document.querySelector('input[name="layout"]:checked').value,
-        orientation: document.querySelector('input[name="orientation"]:checked').value,
-        whatsapp: document.getElementById('waInput').value.trim()
-      };
+      const colorMode = document.querySelector('input[name="colorMode"]:checked').value;
+      const copies = parseInt(document.getElementById('copiesInput').value || '1', 10);
+      const isBooklet = document.getElementById('bookletCheck').checked;
+      const labelMode = document.querySelector('input[name="labelMode"]:checked').value;
 
       try {
         const res = await callGasPost({
-          action: 'create_order',
-          payload: payload
+          action: 'createOrder',
+          items: items,
+          colorMode: colorMode,
+          copies: copies,
+          isBooklet: isBooklet,
+          labelMode: labelMode
         });
 
-        if (!res.success) throw new Error(res.error || 'Gagal membuat QRIS');
-
-        document.getElementById('step-config').classList.add('hidden');
-        document.getElementById('step-payment').classList.remove('hidden');
-        setStepBadge(3);
-
-        document.getElementById('payAmountDisplay').textContent = formatRp(res.totalAmount);
-        document.getElementById('qrImage').src = res.qrUrl;
-        document.getElementById('doneOrderId').textContent = res.orderId;
-        pollStatus(res.orderId);
-      } catch (err) {
-        alert(err.message);
         btn.disabled = false;
         btn.textContent = 'Bayar QRIS →';
+        if (res.error) throw new Error(res.error);
+
+        document.getElementById('catalogSection').classList.add('hidden');
+        document.getElementById('uploadSection').classList.add('hidden');
+        document.getElementById('settingsSection').classList.add('hidden');
+        document.getElementById('qrisSection').classList.remove('hidden');
+        document.getElementById('qrisWaitingBox').classList.remove('hidden');
+        document.getElementById('printSuccessBox').classList.add('hidden');
+
+        document.getElementById('orderIdBadge').textContent = res.orderId;
+        document.getElementById('qrImage').src = res.qrUrl;
+        document.getElementById('qrisAmountText').textContent = 'Rp ' + res.totalPrice.toLocaleString('id-ID');
+
+        startPaymentPolling(res.orderId);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Bayar QRIS →';
+        alert('Gagal membuat transaksi: ' + err.message);
       }
     }
 
-    function pollStatus(orderId) {
+    function startPaymentPolling(orderId) {
+      if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(async () => {
         try {
-          const response = await fetch(`${APPS_SCRIPT_URL}?action=status&orderId=${encodeURIComponent(orderId)}`);
-          const res = await response.json();
-          if (res.status === 'READY_TO_PRINT' || res.status === 'COMPLETED') {
+          const resp = await fetch(`${APPS_SCRIPT_URL}?action=status&orderId=${encodeURIComponent(orderId)}`);
+          const data = await resp.json();
+
+          if (data.status === 'READY_TO_PRINT' || data.status === 'COMPLETED') {
             clearInterval(pollTimer);
-            document.getElementById('qrisBox').classList.add('hidden');
-            document.getElementById('successBox').classList.remove('hidden');
+            document.getElementById('qrisWaitingBox').classList.add('hidden');
+            document.getElementById('printSuccessBox').classList.remove('hidden');
+            document.getElementById('finalOrderCode').textContent = '#' + orderId;
+
+            if (data.status === 'COMPLETED') {
+              document.getElementById('printStatusSub').textContent =
+                'Selesai dicetak & sudah terjepit rapi di rak ambil BlokPrint!';
+            }
           }
-        } catch (_) {}
+        } catch (e) {
+          console.error('Polling error:', e);
+        }
       }, 3000);
-    }
-
-    function setStepBadge(step) {
-      [1, 2, 3].forEach(i => {
-        const el = document.getElementById(`badge-${i}`);
-        el.className = i <= step
-          ? 'py-2 rounded-lg bg-blue-600 text-white shadow-sm'
-          : 'py-2 rounded-lg bg-white text-slate-400 border border-slate-200';
-      });
-    }
-
-    function resetApp() {
-      clearInterval(pollTimer);
-      fileData = null;
-      document.getElementById('fileInput').value = '';
-      document.getElementById('btnPay').disabled = false;
-      document.getElementById('btnPay').textContent = 'Bayar QRIS →';
-      document.getElementById('step-config').classList.add('hidden');
-      document.getElementById('step-payment').classList.add('hidden');
-      document.getElementById('qrisBox').classList.remove('hidden');
-      document.getElementById('successBox').classList.add('hidden');
-      document.getElementById('step-upload').classList.remove('hidden');
-      setStepBadge(1);
     }
   </script>
 </body>
