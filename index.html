@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>PrintBox — Cetak Mandiri 24 Jam</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .option-card input:checked + div { border-color: #2563eb; background-color: #eff6ff; color: #1d4ed8; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">P</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">PrintBox Station</h1>
+          <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Mesin Online • Siap Cetak
+          </p>
+        </div>
+      </div>
+      <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">QRIS Auto-Print</span>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 py-6 space-y-5">
+
+    <!-- Step Indicator -->
+    <div class="grid grid-cols-3 gap-2 text-center text-xs font-semibold">
+      <div id="badge-1" class="py-2 rounded-lg bg-blue-600 text-white shadow-sm">1. Upload File</div>
+      <div id="badge-2" class="py-2 rounded-lg bg-white text-slate-400 border border-slate-200">2. Spesifikasi</div>
+      <div id="badge-3" class="py-2 rounded-lg bg-white text-slate-400 border border-slate-200">3. Bayar & Cetak</div>
+    </div>
+
+    <!-- STEP 1: LANGSUNG UPLOAD FILE -->
+    <section id="step-upload" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+      <h2 class="font-bold text-base mb-1">Unggah Dokumen Anda</h2>
+      <p class="text-xs text-slate-500 mb-4">Mendukung format PDF, Word (DOCX), atau Gambar (JPG/PNG).</p>
+
+      <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-9 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/70">
+        <svg class="w-10 h-10 text-blue-600 mb-2.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+        <span class="text-sm font-semibold text-slate-700">Ketuk untuk pilih file dari HP</span>
+        <span class="text-xs text-slate-400 mt-1">Jumlah halaman dihitung otomatis</span>
+        <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="hidden" />
+      </label>
+
+      <div id="uploadLoader" class="hidden mt-4 p-3 rounded-xl bg-blue-50 text-blue-700 text-xs font-medium flex items-center justify-center gap-2">
+        <svg class="animate-spin h-4 w-4 text-blue-600" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+        </svg>
+        Mengunggah & menghitung halaman dokumen...
+      </div>
+    </section>
+
+    <!-- STEP 2: SPESIFIKASI CETAK -->
+    <section id="step-config" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="truncate pr-3">
+          <p id="dispFileName" class="text-sm font-bold text-slate-800 truncate">-</p>
+          <p class="text-xs text-slate-500 mt-0.5">Total terdeteksi: <span id="dispPageCount" class="font-bold text-blue-600">0</span> halaman</p>
+        </div>
+        <button onclick="resetApp()" class="text-xs font-semibold text-rose-600 hover:underline shrink-0">Ganti File</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Mode Warna</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="colorMode" value="bw" checked class="hidden" onchange="recalculate()" />
+            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
+              <div class="font-bold text-sm">Hitam Putih</div>
+              <div class="text-xs text-slate-500 mt-0.5">Rp<span id="lblBw">500</span> / lembar</div>
+            </div>
+          </label>
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="colorMode" value="color" class="hidden" onchange="recalculate()" />
+            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
+              <div class="font-bold text-sm">Berwarna</div>
+              <div class="text-xs text-slate-500 mt-0.5">Rp<span id="lblColor">1.000</span> / lembar</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Bentuk Cetak</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="layout" value="normal" checked class="hidden" onchange="toggleOrientation(); recalculate()" />
+            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
+              <div class="font-bold text-sm">Normal (1 Sisi)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Standar A4 per halaman</div>
+            </div>
+          </label>
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="layout" value="booklet" class="hidden" onchange="toggleOrientation(); recalculate()" />
+            <div class="p-3.5 rounded-xl border-2 border-slate-200 transition">
+              <div class="font-bold text-sm">Booklet (Buku)</div>
+              <div class="text-xs text-slate-500 mt-0.5">2 hal/sisi lipat tengah</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div id="orientationBox">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Orientasi Kertas</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="orientation" value="portrait" checked class="hidden" />
+            <div class="p-3 rounded-xl border-2 border-slate-200 text-center font-semibold text-sm transition">Portrait (Tegak)</div>
+          </label>
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="orientation" value="landscape" class="hidden" />
+            <div class="p-3 rounded-xl border-2 border-slate-200 text-center font-semibold text-sm transition">Landscape (Mendatar)</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Jumlah Rangkap</label>
+          <div class="flex items-center border-2 border-slate-200 rounded-xl overflow-hidden">
+            <button type="button" onclick="changeCopies(-1)" class="w-11 h-11 bg-slate-100 font-bold text-lg hover:bg-slate-200">-</button>
+            <input type="number" id="copiesInput" value="1" min="1" max="50" readonly class="w-full text-center font-bold text-sm focus:outline-none" />
+            <button type="button" onclick="changeCopies(1)" class="w-11 h-11 bg-slate-100 font-bold text-lg hover:bg-slate-200">+</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">No. WA (Struk/Notif)</label>
+          <input type="tel" id="waInput" placeholder="0812xxxx (Opsional)" class="w-full h-11 px-3 rounded-xl border-2 border-slate-200 text-sm focus:border-blue-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400">Total Bayar (<span id="summarySheets">0</span> lembar)</p>
+          <p id="totalPriceText" class="text-2xl font-extrabold tracking-tight mt-0.5">Rp0</p>
+        </div>
+        <button id="btnPay" onclick="submitOrder()" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-sm shadow-lg shadow-blue-600/30 transition">
+          Bayar QRIS →
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 3: QRIS & STATUS CETAK -->
+    <section id="step-payment" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-slate-200 text-center space-y-4">
+      <div id="qrisBox">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">Menunggu Pembayaran QRIS</span>
+        <h2 class="font-extrabold text-xl" id="payAmountDisplay">Rp0</h2>
+        <p class="text-xs text-slate-500 mt-1">Scan menggunakan GoPay, OVO, DANA, ShopeePay, atau Mobile Banking</p>
+
+        <div class="my-4 p-3 bg-white border-2 border-slate-200 rounded-2xl inline-block shadow-sm">
+          <img id="qrImage" src="" alt="QRIS Code" class="w-56 h-56 object-contain mx-auto" />
+        </div>
+
+        <p class="text-xs text-slate-400 animate-pulse">Otomatis mencetak segera setelah pembayaran berhasil...</p>
+      </div>
+
+      <div id="successBox" class="hidden py-6 space-y-3">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl font-bold">✓</div>
+        <h3 class="font-extrabold text-lg text-slate-800">Lunas & Sedang Mencetak!</h3>
+        <p class="text-xs text-slate-500 max-w-xs mx-auto">Kode Pesanan: <span id="doneOrderId" class="font-bold text-slate-700">-</span><br/>Silakan ambil hasil cetakan Anda pada baki keluar mesin PrintBox.</p>
+        <button onclick="resetApp()" class="mt-4 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Cetak Dokumen Lain</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let fileData = null;
+    let pollTimer = null;
+    const formatRp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('uploadLoader').classList.remove('hidden');
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const base64 = evt.target.result.split(',')[1];
+        google.script.run
+          .withSuccessHandler((res) => {
+            fileData = res;
+            document.getElementById('dispFileName').textContent = res.fileName;
+            document.getElementById('dispPageCount').textContent = res.pageCount;
+            document.getElementById('lblBw').textContent = res.pricing.bw.toLocaleString('id-ID');
+            document.getElementById('lblColor').textContent = res.pricing.color.toLocaleString('id-ID');
+            document.getElementById('uploadLoader').classList.add('hidden');
+            document.getElementById('step-upload').classList.add('hidden');
+            document.getElementById('step-config').classList.remove('hidden');
+            setStepBadge(2);
+            recalculate();
+          })
+          .withFailureHandler((err) => {
+            alert('Error: ' + err.message);
+            document.getElementById('uploadLoader').classList.add('hidden');
+          })
+          .processUploadedFile(base64, file.name, file.type);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function toggleOrientation() {
+      const layout = document.querySelector('input[name="layout"]:checked').value;
+      document.getElementById('orientationBox').style.display = layout === 'booklet' ? 'none' : 'block';
+    }
+
+    function changeCopies(delta) {
+      const input = document.getElementById('copiesInput');
+      input.value = Math.max(1, Math.min(50, parseInt(input.value) + delta));
+      recalculate();
+    }
+
+    function recalculate() {
+      if (!fileData) return;
+      const colorMode = document.querySelector('input[name="colorMode"]:checked').value;
+      const layout = document.querySelector('input[name="layout"]:checked').value;
+      const copies = Math.max(1, parseInt(document.getElementById('copiesInput').value) || 1);
+
+      const isBooklet = layout === 'booklet';
+      const sheets = isBooklet ? Math.ceil(fileData.pageCount / 2) : fileData.pageCount;
+      const price = colorMode === 'color' ? fileData.pricing.color : fileData.pricing.bw;
+      const extra = isBooklet ? fileData.pricing.bookletExtra * sheets : 0;
+      const total = (sheets * price + extra) * copies;
+
+      document.getElementById('summarySheets').textContent = sheets * copies;
+      document.getElementById('totalPriceText').textContent = formatRp(total);
+    }
+
+    function submitOrder() {
+      const btn = document.getElementById('btnPay');
+      btn.disabled = true;
+      btn.textContent = 'Membuat QRIS...';
+
+      const payload = {
+        fileId: fileData.fileId,
+        fileName: fileData.fileName,
+        pdfUrl: fileData.pdfUrl,
+        pageCount: fileData.pageCount,
+        copies: document.getElementById('copiesInput').value,
+        colorMode: document.querySelector('input[name="colorMode"]:checked').value,
+        layout: document.querySelector('input[name="layout"]:checked').value,
+        orientation: document.querySelector('input[name="orientation"]:checked').value,
+        whatsapp: document.getElementById('waInput').value.trim()
+      };
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          document.getElementById('step-config').classList.add('hidden');
+          document.getElementById('step-payment').classList.remove('hidden');
+          setStepBadge(3);
+
+          document.getElementById('payAmountDisplay').textContent = formatRp(res.totalAmount);
+          document.getElementById('qrImage').src = res.qrUrl;
+          document.getElementById('doneOrderId').textContent = res.orderId;
+          pollStatus(res.orderId);
+        })
+        .withFailureHandler((err) => {
+          alert(err.message);
+          btn.disabled = false;
+          btn.textContent = 'Bayar QRIS →';
+        })
+        .createPrintOrder(payload);
+    }
+
+    function pollStatus(orderId) {
+      pollTimer = setInterval(() => {
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res.status === 'READY_TO_PRINT' || res.status === 'COMPLETED') {
+              clearInterval(pollTimer);
+              document.getElementById('qrisBox').classList.add('hidden');
+              document.getElementById('successBox').classList.remove('hidden');
+            }
+          })
+          .checkAndSyncOrderStatus(orderId);
+      }, 3000);
+    }
+
+    function setStepBadge(step) {
+      [1, 2, 3].forEach(i => {
+        const el = document.getElementById(`badge-${i}`);
+        el.className = i <= step
+          ? 'py-2 rounded-lg bg-blue-600 text-white shadow-sm'
+          : 'py-2 rounded-lg bg-white text-slate-400 border border-slate-200';
+      });
+    }
+
+    function resetApp() {
+      clearInterval(pollTimer);
+      fileData = null;
+      document.getElementById('fileInput').value = '';
+      document.getElementById('btnPay').disabled = false;
+      document.getElementById('btnPay').textContent = 'Bayar QRIS →';
+      document.getElementById('step-config').classList.add('hidden');
+      document.getElementById('step-payment').classList.add('hidden');
+      document.getElementById('qrisBox').classList.remove('hidden');
+      document.getElementById('successBox').classList.add('hidden');
+      document.getElementById('step-upload').classList.remove('hidden');
+      setStepBadge(1);
+    }
+  </script>
+</body>
+</html>
