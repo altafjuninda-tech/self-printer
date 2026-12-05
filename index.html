@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BlokPrint – Self-Service Auto-Binder Printing</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Mozilla PDF.js untuk pemindaian persentase warna tiap halaman secara cepat -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -89,7 +88,7 @@
         <span class="shrink-0 px-3 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold" id="pageBadge">0 Hal</span>
       </div>
 
-      <!-- Mode Warna Cerdas (Berbasis Luas Warna) -->
+      <!-- Mode Warna Cerdas + Rincian Penghitungan Harga Lengkap -->
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Mode Warna</label>
         <div class="grid grid-cols-2 gap-3">
@@ -109,20 +108,30 @@
           </label>
         </div>
 
-        <!-- Rincian Komposisi Warna Halaman -->
-        <div id="colorBreakdownBox" class="mt-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1 text-slate-600">
-          <div class="flex justify-between">
-            <span>• Hitam Putih (0% warna × Rp 500):</span>
-            <strong id="bwCountText">0 hal</strong>
-          </div>
-          <div class="flex justify-between">
-            <span>• Warna Ringan (1–15% warna × Rp 700):</span>
-            <strong id="lowColorCountText">0 hal</strong>
-          </div>
-          <div class="flex justify-between">
-            <span>• Warna Penuh (>15% warna × Rp 1.000):</span>
-            <strong id="fullColorCountText">0 hal</strong>
-          </div>
+        <!-- Kotak Rincian Penghitungan Harga (Selalu tampil untuk Auto maupun Hitam Putih) -->
+        <div id="priceBreakdownBox" class="mt-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1.5 text-slate-600">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </div>
+
+      <!-- Orientasi Kertas (Portrait / Landscape) -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Orientasi Kertas</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="orientation" value="portrait" class="hidden" checked onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3 flex items-center justify-center gap-2 transition">
+              <span class="w-3.5 h-5 border-2 border-current rounded-xs inline-block"></span>
+              <span class="font-bold text-xs">Portrait (Tegak)</span>
+            </div>
+          </label>
+          <label class="option-card cursor-pointer">
+            <input type="radio" name="orientation" value="landscape" class="hidden" onchange="recalculate()">
+            <div class="border-2 border-slate-200 rounded-xl p-3 flex items-center justify-center gap-2 transition">
+              <span class="w-5 h-3.5 border-2 border-current rounded-xs inline-block"></span>
+              <span class="font-bold text-xs">Landscape (Mendatar)</span>
+            </div>
+          </label>
         </div>
       </div>
 
@@ -259,19 +268,23 @@
 
     window.addEventListener('DOMContentLoaded', loadCatalog);
 
-    // Fungsi pemindai persentase piksel berwarna pada PDF di browser HP
     async function analyzePdfColorCoverage(arrayBuffer) {
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       let pagesBW = 0;
       let pagesLowColor = 0;
       let pagesFullColor = 0;
+      let isLandscapeDetected = false;
 
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 0.25 }); // Resolusi rendah agar scan sangat cepat
+        const viewport = page.getViewport({ scale: 0.25 });
+        if (p === 1 && viewport.width > viewport.height) {
+          isLandscapeDetected = true;
+        }
+
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
 
@@ -287,10 +300,7 @@
           const r = imgData[i];
           const g = imgData[i + 1];
           const b = imgData[i + 2];
-          const maxC = Math.max(r, g, b);
-          const minC = Math.min(r, g, b);
-          // Deteksi piksel non-abu-abu (berwarna)
-          if (maxC - minC > 25) {
+          if (Math.max(r, g, b) - Math.min(r, g, b) > 25) {
             coloredPixels++;
           }
         }
@@ -305,14 +315,14 @@
         }
       }
 
-      return { pagesBW, pagesLowColor, pagesFullColor, pageCount: pdf.numPages };
+      return { pagesBW, pagesLowColor, pagesFullColor, pageCount: pdf.numPages, isLandscapeDetected };
     }
 
-    // Pemindai warna untuk file gambar (JPG/PNG)
     function analyzeImageColorCoverage(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
+          const isLandscapeDetected = img.width > img.height;
           const canvas = document.createElement('canvas');
           const scale = Math.min(1, 300 / Math.max(img.width, img.height));
           canvas.width = Math.max(1, Math.floor(img.width * scale));
@@ -333,7 +343,8 @@
             pagesBW: pct < 0.5 ? 1 : 0,
             pagesLowColor: (pct >= 0.5 && pct <= 15) ? 1 : 0,
             pagesFullColor: pct > 15 ? 1 : 0,
-            pageCount: 1
+            pageCount: 1,
+            isLandscapeDetected
           });
         };
         img.src = dataUrl;
@@ -459,7 +470,6 @@
       }
     }
 
-    // Handle Upload File Pribadi + Scan Warna
     document.getElementById('fileInput').addEventListener('change', async function(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -476,7 +486,7 @@
       try {
         let colorStats = null;
         if (file.type === 'application/pdf') {
-          document.getElementById('spinnerText').textContent = 'Memindai luas warna tiap halaman PDF...';
+          document.getElementById('spinnerText').textContent = 'Memindai luas warna & orientasi halaman...';
           const ab = await file.arrayBuffer();
           colorStats = await analyzePdfColorCoverage(ab);
         }
@@ -488,6 +498,13 @@
             const dataUrl = ev.target.result;
             if (file.type.startsWith('image/')) {
               colorStats = await analyzeImageColorCoverage(dataUrl);
+            }
+
+            // Otomatis sesuaikan radio button orientasi jika dokumen asli Landscape
+            if (colorStats && colorStats.isLandscapeDetected) {
+              document.querySelector('input[name="orientation"][value="landscape"]').checked = true;
+            } else {
+              document.querySelector('input[name="orientation"][value="portrait"]').checked = true;
             }
 
             const base64 = dataUrl.split(',')[1];
@@ -502,7 +519,6 @@
             if (res.error) throw new Error(res.error);
             if (res.pricing) pricing = res.pricing;
 
-            // Untuk file Word (DOCX) yang baru dikonversi server, default estimasi warna ringan
             const finalStats = colorStats || {
               pagesBW: 0,
               pagesLowColor: res.pageCount,
@@ -566,26 +582,74 @@
         sumFull += it.pagesFullColor || 0;
       });
 
-      const breakdownBox = document.getElementById('colorBreakdownBox');
-      let pagesCost = 0;
+      const breakdownBox = document.getElementById('priceBreakdownBox');
+      let pagesCostPerCopy = 0;
+      let htmlRows = '';
 
       if (colorMode === 'bw') {
-        breakdownBox.classList.add('hidden');
-        pagesCost = totalPages * pricing.bw;
+        pagesCostPerCopy = totalPages * pricing.bw;
+        htmlRows += `
+          <div class="flex justify-between">
+            <span>• Semua Halaman Hitam Putih (${totalPages} hal × Rp ${pricing.bw.toLocaleString('id-ID')}):</span>
+            <strong>Rp ${pagesCostPerCopy.toLocaleString('id-ID')}</strong>
+          </div>
+        `;
       } else {
-        breakdownBox.classList.remove('hidden');
-        document.getElementById('bwCountText').textContent = `${sumBW} hal (Rp ${(sumBW * pricing.bw).toLocaleString('id-ID')})`;
-        document.getElementById('lowColorCountText').textContent = `${sumLow} hal (Rp ${(sumLow * pricing.lowColor).toLocaleString('id-ID')})`;
-        document.getElementById('fullColorCountText').textContent = `${sumFull} hal (Rp ${(sumFull * pricing.fullColor).toLocaleString('id-ID')})`;
-        pagesCost = (sumBW * pricing.bw) + (sumLow * pricing.lowColor) + (sumFull * pricing.fullColor);
+        const costBW = sumBW * pricing.bw;
+        const costLow = sumLow * pricing.lowColor;
+        const costFull = sumFull * pricing.fullColor;
+        pagesCostPerCopy = costBW + costLow + costFull;
+
+        htmlRows += `
+          <div class="flex justify-between">
+            <span>• Hitam Putih (0% warna × Rp ${pricing.bw.toLocaleString('id-ID')}):</span>
+            <strong>${sumBW} hal (Rp ${costBW.toLocaleString('id-ID')})</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>• Warna Ringan (1–15% warna × Rp ${pricing.lowColor.toLocaleString('id-ID')}):</span>
+            <strong>${sumLow} hal (Rp ${costLow.toLocaleString('id-ID')})</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>• Warna Penuh (>15% warna × Rp ${pricing.fullColor.toLocaleString('id-ID')}):</span>
+            <strong>${sumFull} hal (Rp ${costFull.toLocaleString('id-ID')})</strong>
+          </div>
+        `;
       }
 
       const totalBundles = Math.max(1, Math.ceil((totalPages * copies) / 45));
-      const extra = isBooklet ? (pricing.bookletExtra * items.length) : 0;
+      const extraPerCopy = isBooklet ? (pricing.bookletExtra * items.length) : 0;
       const coverFee = labelMode === 'cover' ? (pricing.coverSheet * totalBundles) : 0;
 
-      const total = (pagesCost + extra) * copies + coverFee;
+      if (copies > 1) {
+        htmlRows += `
+          <div class="flex justify-between text-slate-500 pt-1 border-t border-slate-200/70">
+            <span>• Subtotal cetak (${copies} rangkap):</span>
+            <strong>Rp ${(pagesCostPerCopy * copies).toLocaleString('id-ID')}</strong>
+          </div>
+        `;
+      }
 
+      if (isBooklet) {
+        htmlRows += `
+          <div class="flex justify-between text-slate-500">
+            <span>• Biaya Format Booklet (${items.length} dok × ${copies} rangkap):</span>
+            <strong>+Rp ${(extraPerCopy * copies).toLocaleString('id-ID')}</strong>
+          </div>
+        `;
+      }
+
+      if (coverFee > 0) {
+        htmlRows += `
+          <div class="flex justify-between text-blue-600">
+            <span>• Kertas Pembatas Identitas (${totalBundles} bundel × Rp ${pricing.coverSheet.toLocaleString('id-ID')}):</span>
+            <strong>+Rp ${coverFee.toLocaleString('id-ID')}</strong>
+          </div>
+        `;
+      }
+
+      breakdownBox.innerHTML = htmlRows;
+
+      const total = (pagesCostPerCopy + extraPerCopy) * copies + coverFee;
       document.getElementById('bundleEstimateText').textContent = `${totalBundles} Bundel Jepitan`;
       document.getElementById('totalPriceText').textContent = 'Rp ' + total.toLocaleString('id-ID');
     }
@@ -599,6 +663,7 @@
       btn.textContent = 'Membuat QRIS...';
 
       const colorMode = document.querySelector('input[name="colorMode"]:checked').value;
+      const orientation = document.querySelector('input[name="orientation"]:checked').value;
       const copies = parseInt(document.getElementById('copiesInput').value || '1', 10);
       const isBooklet = document.getElementById('bookletCheck').checked;
       const labelMode = document.querySelector('input[name="labelMode"]:checked').value;
@@ -608,6 +673,7 @@
           action: 'createOrder',
           items: items,
           colorMode: colorMode,
+          orientation: orientation,
           copies: copies,
           isBooklet: isBooklet,
           labelMode: labelMode
