@@ -48,15 +48,74 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="font-bold text-base">Pilih Modul Blok</h2>
-          <p class="text-xs text-slate-500">Bisa centang lebih dari 1 modul dalam 1 kali bayar.</p>
+          <p class="text-xs text-slate-500">Centang modul siap cetak tanpa perlu upload ulang.</p>
         </div>
         <button onclick="selectAllCatalog()" class="text-xs font-bold text-blue-600 hover:underline">Pilih Semua</button>
+      </div>
+
+      <!-- Banner Sumbang Modul (Pahala Jariyah) -->
+      <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-emerald-900">Punya file modul blok terbaru?</p>
+          <p class="text-[11px] text-emerald-700">Upload ke katalog agar teman seangkatan tinggal klik & print (pahala jariyah!).</p>
+        </div>
+        <button onclick="openContributeModal()" class="shrink-0 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+          + Sumbang Modul
+        </button>
       </div>
 
       <div id="catalogList" class="space-y-2.5">
         <p class="text-xs text-slate-400 text-center py-6">Memuat daftar modul blok...</p>
       </div>
     </section>
+
+    <!-- ==================== MODAL SUMBANG MODUL KE KATALOG ==================== -->
+    <div id="contributeModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-base text-slate-900">Sumbang Modul ke Katalog</h3>
+            <p class="text-xs text-emerald-600 font-medium">Bantu teman cetak lebih cepat & jadi amal jariyah</p>
+          </div>
+          <button onclick="closeContributeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Blok / Mata Kuliah</label>
+            <input type="text" id="contribBlok" placeholder="Contoh: Blok 2.1 - Sistem Respirasi" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Judul Modul / Panduan</label>
+            <input type="text" id="contribTitle" placeholder="Contoh: Modul Tutorial Skenario 1-3" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Kontributor (Opsional)</label>
+            <input type="text" id="contribName" placeholder="Kosongkan jika ingin 'Hamba Allah'" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih File Modul (PDF / Word)</label>
+            <input type="file" id="contribFile" accept=".pdf,.doc,.docx" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+          </div>
+        </div>
+
+        <div id="contribStatus" class="hidden text-xs font-medium text-blue-600 bg-blue-50 p-3 rounded-xl text-center">
+          Memindai halaman & mengunggah modul ke katalog...
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeContributeModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">
+            Batal
+          </button>
+          <button id="submitContribBtn" onclick="submitCatalogContribution()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+            Upload ke Katalog
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- ==================== SUMBER 2: UPLOAD FILE SENDIRI ==================== -->
     <section id="uploadSection" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70">
@@ -108,7 +167,6 @@
           </label>
         </div>
 
-        <!-- Kotak Rincian Penghitungan Harga (Selalu tampil untuk Auto maupun Hitam Putih) -->
         <div id="priceBreakdownBox" class="mt-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1.5 text-slate-600">
           <!-- Diisi otomatis oleh JavaScript -->
         </div>
@@ -135,7 +193,7 @@
         </div>
       </div>
 
-      <!-- Jumlah Rangkap & Booklet -->
+      <!-- Jumlah Rangkap & Booklet Hemat Kertas -->
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Jumlah Rangkap</label>
@@ -147,9 +205,12 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Format Booklet</label>
-          <label class="flex items-center justify-between border border-slate-300 rounded-xl px-3.5 h-11 cursor-pointer">
-            <span class="text-xs font-semibold">Mode Booklet</span>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Booklet (Lebih Hemat)</label>
+          <label class="flex items-center justify-between border border-slate-300 rounded-xl px-3 h-11 cursor-pointer">
+            <div>
+              <span class="text-xs font-bold block leading-none">Mode Booklet</span>
+              <span class="text-[10px] text-emerald-600 font-semibold">4 hal/kertas (-Rp 150/hal)</span>
+            </div>
             <input type="checkbox" id="bookletCheck" class="w-4 h-4 accent-blue-600" onchange="recalculate()">
           </label>
         </div>
@@ -194,9 +255,9 @@
         </div>
       </div>
 
-      <!-- Info Estimasi Jepitan -->
+      <!-- Info Estimasi Jepitan & Pemakaian Kertas -->
       <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-xs text-blue-800 flex items-center justify-between">
-        <span>Estimasi jepitan otomatis:</span>
+        <span id="paperUsageText">Kebutuhan kertas: 0 lembar HVS</span>
         <strong id="bundleEstimateText">1 Bundel Jepitan</strong>
       </div>
 
@@ -231,7 +292,6 @@
         </div>
       </div>
 
-      <!-- Status Lunas -> Langsung Diproses Mesin -->
       <div id="printSuccessBox" class="hidden space-y-4 py-2">
         <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-2xl font-bold">✓</div>
         <div>
@@ -263,10 +323,18 @@
     let currentSource = 'catalog';
     let catalogItems = [];
     let uploadedItem = null;
-    let pricing = { bw: 500, lowColor: 700, fullColor: 1000, bookletExtra: 200, coverSheet: 500 };
+    let pricing = { bw: 500, lowColor: 700, fullColor: 1000, bookletDiscount: 150, coverSheet: 500 };
     let pollTimer = null;
 
     window.addEventListener('DOMContentLoaded', loadCatalog);
+
+    function openContributeModal() {
+      document.getElementById('contributeModal').classList.remove('hidden');
+    }
+
+    function closeContributeModal() {
+      document.getElementById('contributeModal').classList.add('hidden');
+    }
 
     async function analyzePdfColorCoverage(arrayBuffer) {
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -351,6 +419,81 @@
       });
     }
 
+    // PROSES SUMBANG MODUL BLOK KE KATALOG
+    async function submitCatalogContribution() {
+      const blok = document.getElementById('contribBlok').value.trim();
+      const title = document.getElementById('contribTitle').value.trim();
+      const contributor = document.getElementById('contribName').value.trim();
+      const fileInput = document.getElementById('contribFile');
+      const file = fileInput.files[0];
+
+      if (!blok || !title || !file) {
+        alert('Harap isi Nama Blok, Judul Modul, dan pilih file PDF/Word-nya.');
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        alert('Ukuran file maksimal 15MB.');
+        return;
+      }
+
+      const btn = document.getElementById('submitContribBtn');
+      const statusEl = document.getElementById('contribStatus');
+      btn.disabled = true;
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'Memindai jumlah halaman & luas warna modul...';
+
+      try {
+        let colorStats = { pagesBW: 0, pagesLowColor: 1, pagesFullColor: 0 };
+        if (file.type === 'application/pdf') {
+          const ab = await file.arrayBuffer();
+          colorStats = await analyzePdfColorCoverage(ab);
+        }
+
+        statusEl.textContent = 'Mengunggah ke Katalog BlokPrint...';
+        const reader = new FileReader();
+        reader.onload = async function(ev) {
+          try {
+            const base64 = ev.target.result.split(',')[1];
+            const res = await callGasPost({
+              action: 'contributeCatalog',
+              blok: blok,
+              title: title,
+              contributor: contributor,
+              fileName: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              base64: base64,
+              pagesBW: colorStats.pagesBW,
+              pagesLowColor: colorStats.pagesLowColor,
+              pagesFullColor: colorStats.pagesFullColor
+            });
+
+            btn.disabled = false;
+            statusEl.classList.add('hidden');
+            if (res.error) throw new Error(res.error);
+
+            alert(res.autoApproved
+              ? 'Jazakallah khair! Modul berhasil ditambahkan ke Katalog dan langsung bisa dicetak teman-teman.'
+              : 'Terima kasih! Modul terkirim dan menunggu persetujuan admin sebelum tampil di katalog.');
+
+            document.getElementById('contribBlok').value = '';
+            document.getElementById('contribTitle').value = '';
+            fileInput.value = '';
+            closeContributeModal();
+            loadCatalog();
+          } catch (err) {
+            btn.disabled = false;
+            statusEl.classList.add('hidden');
+            alert('Gagal mengunggah ke katalog: ' + err.message);
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch (err) {
+        btn.disabled = false;
+        statusEl.classList.add('hidden');
+        alert('Gagal membaca file: ' + err.message);
+      }
+    }
+
     async function loadCatalog() {
       try {
         const resp = await fetch(`${APPS_SCRIPT_URL}?action=catalog`);
@@ -367,7 +510,7 @@
     function renderCatalog() {
       const container = document.getElementById('catalogList');
       if (catalogItems.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-5">Belum ada modul blok aktif. Gunakan tab "Upload File Sendiri".</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-5">Belum ada modul di katalog. Jadilah yang pertama menyumbang modul blok di atas!</p>`;
         return;
       }
 
@@ -375,7 +518,10 @@
         <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-400 cursor-pointer transition">
           <input type="checkbox" class="catalog-check mt-1 w-4 h-4 accent-blue-600" data-index="${idx}" onchange="onCatalogSelectionChange()">
           <div class="flex-1 min-w-0">
-            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-700 mb-1">${item.blok}</span>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-700">${item.blok}</span>
+              <span class="text-[10px] text-slate-400">Oleh: ${item.contributor}</span>
+            </div>
             <p class="font-bold text-sm text-slate-800 leading-snug">${item.title}</p>
             <p class="text-xs text-slate-500 mt-0.5">${item.pageCount} Hal (BW: ${item.pagesBW}, Warna Ringan: ${item.pagesLowColor}, Penuh: ${item.pagesFullColor})</p>
           </div>
@@ -500,7 +646,6 @@
               colorStats = await analyzeImageColorCoverage(dataUrl);
             }
 
-            // Otomatis sesuaikan radio button orientasi jika dokumen asli Landscape
             if (colorStats && colorStats.isLandscapeDetected) {
               document.querySelector('input[name="orientation"][value="landscape"]').checked = true;
             } else {
@@ -616,24 +761,26 @@
         `;
       }
 
-      const totalBundles = Math.max(1, Math.ceil((totalPages * copies) / 45));
-      const extraPerCopy = isBooklet ? (pricing.bookletExtra * items.length) : 0;
+      // Diskon Hemat Kertas Booklet (-Rp 150 per halaman PDF)
+      const bookletDiscountPerCopy = isBooklet ? (totalPages * (pricing.bookletDiscount || 150)) : 0;
+      const physicalSheetsPerCopy = isBooklet ? Math.ceil(totalPages / 4) : totalPages;
+      const totalBundles = Math.max(1, Math.ceil((physicalSheetsPerCopy * copies) / 45));
       const coverFee = labelMode === 'cover' ? (pricing.coverSheet * totalBundles) : 0;
+
+      if (isBooklet) {
+        htmlRows += `
+          <div class="flex justify-between text-emerald-600 font-medium">
+            <span>• Diskon Hemat Kertas Booklet (${totalPages} hal × -Rp ${(pricing.bookletDiscount || 150).toLocaleString('id-ID')}):</span>
+            <strong>-Rp ${(bookletDiscountPerCopy * copies).toLocaleString('id-ID')}</strong>
+          </div>
+        `;
+      }
 
       if (copies > 1) {
         htmlRows += `
           <div class="flex justify-between text-slate-500 pt-1 border-t border-slate-200/70">
             <span>• Subtotal cetak (${copies} rangkap):</span>
-            <strong>Rp ${(pagesCostPerCopy * copies).toLocaleString('id-ID')}</strong>
-          </div>
-        `;
-      }
-
-      if (isBooklet) {
-        htmlRows += `
-          <div class="flex justify-between text-slate-500">
-            <span>• Biaya Format Booklet (${items.length} dok × ${copies} rangkap):</span>
-            <strong>+Rp ${(extraPerCopy * copies).toLocaleString('id-ID')}</strong>
+            <strong>Rp ${((pagesCostPerCopy - bookletDiscountPerCopy) * copies).toLocaleString('id-ID')}</strong>
           </div>
         `;
       }
@@ -649,7 +796,8 @@
 
       breakdownBox.innerHTML = htmlRows;
 
-      const total = (pagesCostPerCopy + extraPerCopy) * copies + coverFee;
+      const total = Math.max(1000, (pagesCostPerCopy - bookletDiscountPerCopy) * copies + coverFee);
+      document.getElementById('paperUsageText').textContent = `Kebutuhan kertas: ${physicalSheetsPerCopy * copies} lembar HVS`;
       document.getElementById('bundleEstimateText').textContent = `${totalBundles} Bundel Jepitan`;
       document.getElementById('totalPriceText').textContent = 'Rp ' + total.toLocaleString('id-ID');
     }
