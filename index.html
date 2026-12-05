@@ -2,16 +2,22 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PrintBox — Cetak Mandiri 24 Jam</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .option-card input:checked + div { border-color: #2563eb; background-color: #eff6ff; color: #1d4ed8; }
+    .option-card input:checked + div {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+    }
   </style>
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800">
 
+  <!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
@@ -39,7 +45,7 @@
     <!-- STEP 1: LANGSUNG UPLOAD FILE -->
     <section id="step-upload" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
       <h2 class="font-bold text-base mb-1">Unggah Dokumen Anda</h2>
-      <p class="text-xs text-slate-500 mb-4">Mendukung format PDF, Word (DOCX), atau Gambar (JPG/PNG).</p>
+      <p class="text-xs text-slate-500 mb-4">Mendukung format PDF, Word (DOCX), atau Gambar (JPG/PNG) maksimal 15MB.</p>
 
       <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-9 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/70">
         <svg class="w-10 h-10 text-blue-600 mb-2.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -174,36 +180,61 @@
   </main>
 
   <script>
+    // === TEMPEL URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI SINI ===
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec';
+
     let fileData = null;
     let pollTimer = null;
     const formatRp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
 
+    // Helper kirim POST JSON ke Google Apps Script tanpa kendala CORS preflight
+    async function callGasPost(bodyObj) {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+      return await response.json();
+    }
+
     document.getElementById('fileInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+
+      if (file.size > 15 * 1024 * 1024) {
+        alert('Ukuran file maksimal 15MB.');
+        return;
+      }
+
       document.getElementById('uploadLoader').classList.remove('hidden');
 
       const reader = new FileReader();
-      reader.onload = function(evt) {
+      reader.onload = async function(evt) {
         const base64 = evt.target.result.split(',')[1];
-        google.script.run
-          .withSuccessHandler((res) => {
-            fileData = res;
-            document.getElementById('dispFileName').textContent = res.fileName;
-            document.getElementById('dispPageCount').textContent = res.pageCount;
-            document.getElementById('lblBw').textContent = res.pricing.bw.toLocaleString('id-ID');
-            document.getElementById('lblColor').textContent = res.pricing.color.toLocaleString('id-ID');
-            document.getElementById('uploadLoader').classList.add('hidden');
-            document.getElementById('step-upload').classList.add('hidden');
-            document.getElementById('step-config').classList.remove('hidden');
-            setStepBadge(2);
-            recalculate();
-          })
-          .withFailureHandler((err) => {
-            alert('Error: ' + err.message);
-            document.getElementById('uploadLoader').classList.add('hidden');
-          })
-          .processUploadedFile(base64, file.name, file.type);
+        try {
+          const res = await callGasPost({
+            action: 'upload',
+            base64Data: base64,
+            fileName: file.name,
+            mimeType: file.type || 'application/pdf'
+          });
+
+          if (!res.success) throw new Error(res.error || 'Gagal memproses file');
+
+          fileData = res;
+          document.getElementById('dispFileName').textContent = res.fileName;
+          document.getElementById('dispPageCount').textContent = res.pageCount;
+          document.getElementById('lblBw').textContent = res.pricing.bw.toLocaleString('id-ID');
+          document.getElementById('lblColor').textContent = res.pricing.color.toLocaleString('id-ID');
+          document.getElementById('uploadLoader').classList.add('hidden');
+          document.getElementById('step-upload').classList.add('hidden');
+          document.getElementById('step-config').classList.remove('hidden');
+          setStepBadge(2);
+          recalculate();
+        } catch (err) {
+          alert('Error: ' + err.message);
+          document.getElementById('uploadLoader').classList.add('hidden');
+        }
       };
       reader.readAsDataURL(file);
     });
@@ -235,7 +266,7 @@
       document.getElementById('totalPriceText').textContent = formatRp(total);
     }
 
-    function submitOrder() {
+    async function submitOrder() {
       const btn = document.getElementById('btnPay');
       btn.disabled = true;
       btn.textContent = 'Membuat QRIS...';
@@ -252,36 +283,40 @@
         whatsapp: document.getElementById('waInput').value.trim()
       };
 
-      google.script.run
-        .withSuccessHandler((res) => {
-          document.getElementById('step-config').classList.add('hidden');
-          document.getElementById('step-payment').classList.remove('hidden');
-          setStepBadge(3);
+      try {
+        const res = await callGasPost({
+          action: 'create_order',
+          payload: payload
+        });
 
-          document.getElementById('payAmountDisplay').textContent = formatRp(res.totalAmount);
-          document.getElementById('qrImage').src = res.qrUrl;
-          document.getElementById('doneOrderId').textContent = res.orderId;
-          pollStatus(res.orderId);
-        })
-        .withFailureHandler((err) => {
-          alert(err.message);
-          btn.disabled = false;
-          btn.textContent = 'Bayar QRIS →';
-        })
-        .createPrintOrder(payload);
+        if (!res.success) throw new Error(res.error || 'Gagal membuat QRIS');
+
+        document.getElementById('step-config').classList.add('hidden');
+        document.getElementById('step-payment').classList.remove('hidden');
+        setStepBadge(3);
+
+        document.getElementById('payAmountDisplay').textContent = formatRp(res.totalAmount);
+        document.getElementById('qrImage').src = res.qrUrl;
+        document.getElementById('doneOrderId').textContent = res.orderId;
+        pollStatus(res.orderId);
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+        btn.textContent = 'Bayar QRIS →';
+      }
     }
 
     function pollStatus(orderId) {
-      pollTimer = setInterval(() => {
-        google.script.run
-          .withSuccessHandler((res) => {
-            if (res.status === 'READY_TO_PRINT' || res.status === 'COMPLETED') {
-              clearInterval(pollTimer);
-              document.getElementById('qrisBox').classList.add('hidden');
-              document.getElementById('successBox').classList.remove('hidden');
-            }
-          })
-          .checkAndSyncOrderStatus(orderId);
+      pollTimer = setInterval(async () => {
+        try {
+          const response = await fetch(`${APPS_SCRIPT_URL}?action=status&orderId=${encodeURIComponent(orderId)}`);
+          const res = await response.json();
+          if (res.status === 'READY_TO_PRINT' || res.status === 'COMPLETED') {
+            clearInterval(pollTimer);
+            document.getElementById('qrisBox').classList.add('hidden');
+            document.getElementById('successBox').classList.remove('hidden');
+          }
+        } catch (_) {}
       }, 3000);
     }
 
